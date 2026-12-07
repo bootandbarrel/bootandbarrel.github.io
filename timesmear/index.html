@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TimeSmear</title>
+<meta name="claude:search" content="Website draft for TimeSmear, a slit-scan camera app for Android. It explains how slit-scan photography turns time into a spatial axis, compares fixed slit and scanner modes, and includes a live in-browser slit-scan demo you can drive with a sample scene, a webcam or a video file. Dark camera-app look with a red slit accent, screenshots, history timeline and shooting tips.">
+<meta name="description" content="TimeSmear is a slit-scan camera for Android. It records one thin line of the picture over and over and lays the lines side by side, so movement stretches into strange, flowing shapes.">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a small, proud product site, playful but precise
+   IDEA   the page behaves like the app's own camera screen: black ground, one red slit
+   PICTURE a working slit-scan camera in the browser, live view beside the image it builds
+   COLOUR night ground #14181f from the icon, ink #e8ecf2, slate #718096, slit red #ff5a4f (black text on red)
+   TYPE   Archivo wide and heavy for display, Archivo regular for text
+   LAYOUT title across the top, the camera full width beneath; on a phone the two panes stack */
+:root{color-scheme:dark;--bg:#14181f;--bg2:#1b212b;--card:#222a36;--ink:#e8ecf2;--mute:#a7b1c2;--slate:#718096;--line:#323b49;--red:#ff5a4f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Archivo,system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:var(--ink);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,label:focus-within{outline:2px solid var(--red);outline-offset:2px}
+h1,h2,h3{font-stretch:118%;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h2{font-size:clamp(30px,4.4vw,46px);font-weight:780;margin-bottom:18px}
+h3{font-size:21px;font-weight:700;margin-bottom:8px}
+p{margin:0 0 14px;max-width:66ch}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(40px,6vw,88px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.alt{background:var(--bg2)}
+.lede{font-size:19px;color:var(--mute)}
+.mute{color:var(--mute)}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;font:700 16px Archivo,sans-serif;text-decoration:none;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.btn.red{background:var(--red);border-color:var(--red);color:#000}
+.btn svg{width:20px;height:20px;flex:none}
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:10px max(5vw,16px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-stretch:118%;text-decoration:none;font-size:19px}
+.brand img{width:34px;height:34px;border-radius:8px}
+.links{display:flex;gap:18px;flex-wrap:wrap;margin-left:auto;font-size:15px}
+.links a{text-decoration:none;color:var(--mute)}
+.links a:hover{color:var(--ink)}
+nav .btn{min-height:40px;padding:0 16px;font-size:14px}
+/* hero */
+.hero{padding-bottom:clamp(36px,5vw,64px)}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 48px;align-items:end;margin-bottom:28px}
+.name{font-size:clamp(54px,9.5vw,118px);font-weight:820;font-stretch:125%;line-height:.92;letter-spacing:-.035em}
+.name span{display:inline-block;width:.09em;height:.82em;background:var(--red);margin:0 .04em;vertical-align:-.04em}
+.top p{margin-bottom:16px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.small{font-size:14px;color:var(--mute)}
+/* camera demo */
+.camera{background:#0b0e13;border:1px solid var(--line);border-radius:20px;padding:clamp(12px,2vw,20px)}
+.panes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(10px,1.6vw,18px)}
+.pane{position:relative}
+.pane canvas{width:100%;aspect-ratio:4/3;border-radius:12px;background:#000;display:block;touch-action:none}
+#view{cursor:ew-resize}
+#view.h{cursor:ns-resize}
+.tag{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.62);color:#fff;font-size:13px;padding:3px 10px;border-radius:999px}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:end;margin-top:16px}
+.ctl{display:grid;gap:6px}
+.ctl>span{font-size:13px;color:var(--mute)}
+.seg{display:flex;flex-wrap:wrap;background:#1d232d;border-radius:999px;padding:3px}
+.seg button,.seg label{font:600 14px Archivo,sans-serif;color:var(--ink);background:none;border:0;border-radius:999px;min-height:40px;padding:0 14px;cursor:pointer;display:flex;align-items:center;white-space:nowrap}
+.seg [aria-pressed=true]{background:#fff;color:#000}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.shut{margin-left:auto;display:flex;align-items:center;gap:14px}
+#status{font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 14px;white-space:nowrap}
+#shutter{width:60px;height:60px;border-radius:50%;border:4px solid #fff;background:none;display:grid;place-items:center;cursor:pointer;padding:0}
+#shutter i{display:block;width:44px;height:44px;border-radius:50%;background:#fff;transition:all .2s}
+#shutter.on i{width:22px;height:22px;border-radius:5px;background:var(--red)}
+#note{min-height:1.4em;margin:10px 0 0;font-size:14px;color:var(--mute);max-width:none}
+/* screenshots */
+.shots{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px;margin-top:8px}
+.shots figure{flex:0 0 clamp(190px,22vw,250px);margin:0;scroll-snap-align:start}
+.shots img{border-radius:18px;border:1px solid var(--line);aspect-ratio:1080/2340;width:100%;height:auto;object-fit:cover;background:#000}
+.shots figcaption{font-size:14px;color:var(--mute);margin-top:10px}
+.shots b{color:var(--ink);display:block;font-size:15px}
+.head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+.arrows{display:flex;gap:8px}
+.arrows button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:20px;cursor:pointer}
+/* how it works */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 56px;align-items:start}
+.mode{background:var(--card);border-radius:18px;padding:clamp(16px,2.4vw,26px)}
+.film{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:14px 0 8px}
+.film figure{margin:0}
+.film canvas{width:100%;aspect-ratio:4/3;border-radius:5px;display:block}
+.film figcaption{font-size:13px;color:var(--mute);text-align:center;margin-top:3px;white-space:nowrap}
+.arrow{color:var(--red);font-size:14px;margin:6px 0 8px}
+.mode .res{width:100%;aspect-ratio:4/3;border-radius:10px;display:block;margin-bottom:14px}
+.mode p{font-size:16px}
+.axis{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);margin-bottom:4px}
+.axis::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(--slate),var(--red))}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+th,td{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--mute);font-size:14px}
+td:first-child{font-weight:700;white-space:nowrap}
+.maths{border-left:3px solid var(--red);padding:4px 0 4px 18px;margin-top:22px}
+.maths b{font-size:20px;font-stretch:118%}
+/* history */
+.time{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:0}
+.time li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:18px;padding:18px 0;border-top:1px solid var(--line)}
+.time .y{font-weight:800;font-stretch:118%;font-size:24px;color:var(--red);white-space:nowrap;line-height:1.1}
+.time p{margin:0;font-size:16px}
+/* tips */
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px;list-style:none;padding:0;margin:8px 0 0}
+.tips li{background:var(--card);border-radius:16px;padding:20px}
+.tips b{display:block;font-size:17px;margin-bottom:6px}
+.tips span{color:var(--mute);font-size:15.5px}
+/* promise + get */
+.promise{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:18px;margin:22px 0 28px}
+.promise div{border-top:3px solid var(--slate);padding-top:12px}
+.promise b{display:block;font-size:19px;font-stretch:118%}
+.promise span{color:var(--mute);font-size:15px}
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+footer a{color:var(--mute)}
+@media(max-width:860px){.top,.two{grid-template-columns:minmax(0,1fr)}.links{display:none}nav .wrap{flex-wrap:nowrap;justify-content:space-between}nav .btn{white-space:nowrap}}
+@media(max-width:600px){.panes{grid-template-columns:minmax(0,1fr)}.shut{margin-left:0;width:100%;justify-content:space-between}.film{grid-template-columns:repeat(3,minmax(0,1fr))}.time li{grid-template-columns:minmax(0,1fr);gap:4px}td:first-child{white-space:normal}th,td{padding-right:8px}table{font-size:14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#shutter i{transition:none}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="img/icon-192.png" alt="">TimeSmear</a>
+    <div class="links">
+      <a href="#how">How it works</a>
+      <a href="#app">The app</a>
+      <a href="#history">History</a>
+      <a href="#tips">Tips</a>
+      <a href="#get">Privacy</a>
+    </div>
+    <a class="btn red" href="https://play.google.com/store/apps/details?id=com.bootandbarrel.timesmear">Get it on Google Play</a>
+  </div>
+</nav>
+
+<header class="band hero" id="top">
+  <div class="wrap">
+    <div class="top">
+      <h1 class="name">Time<span aria-hidden="true"></span>Smear</h1>
+      <div>
+        <p class="lede">A slit-scan camera for Android. It records one thin line of the picture over and over, for as long as you choose, and lays the lines side by side. Anything that moves gets stretched, squashed and smeared into shapes a normal camera can't make.</p>
+        <div class="cta">
+          <a class="btn red" href="https://play.google.com/store/apps/details?id=com.bootandbarrel.timesmear">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 2.5v19l10-9.5zM15.5 13.4l2.6 2.5-11.5 6.4zM15.5 10.6 6.6 1.7l11.5 6.4zM19.4 8.8l2.6 1.5c.9.5.9 1.8 0 2.3l-2.6 1.5-2.6-2.6z"/></svg>
+            Get it on Google Play</a>
+          <a class="btn" href="#how">How slit-scan works</a>
+        </div>
+        <p class="small" style="margin-top:12px">Free for Android phones. No ads, no account, no internet access.</p>
+      </div>
+    </div>
+
+    <section class="camera" aria-label="Try slit-scan in your browser">
+      <div class="panes">
+        <div class="pane"><canvas id="view" width="320" height="240" aria-label="Live view with the red slit. Drag to move a fixed slit."></canvas><span class="tag">Live view · drag the slit</span></div>
+        <div class="pane"><canvas id="out" width="320" height="240" aria-label="The image being built from slices"></canvas><span class="tag">Your TimeSmear</span></div>
+      </div>
+      <div class="ctrls">
+        <div class="ctl"><span>Mode</span><div class="seg" data-k="mode"><button data-v="fixed" aria-pressed="true">Fixed slit</button><button data-v="scan" aria-pressed="false">Scanner</button></div></div>
+        <div class="ctl"><span>Slit</span><div class="seg" data-k="dir"><button data-v="v" aria-pressed="true">Vertical</button><button data-v="h" aria-pressed="false">Horizontal</button></div></div>
+        <div class="ctl"><span>Shot length</span><div class="seg" data-k="dur"><button data-v="4" aria-pressed="false">4s</button><button data-v="8" aria-pressed="true">8s</button><button data-v="16" aria-pressed="false">16s</button></div></div>
+        <div class="ctl"><span>Slice width</span><div class="seg" data-k="slice"><button data-v="1" aria-pressed="false">1px</button><button data-v="2" aria-pressed="true">2px</button><button data-v="8" aria-pressed="false">8px</button></div></div>
+        <div class="ctl"><span>Picture</span><div class="seg" id="src"><button data-s="sample" aria-pressed="true">Sample street</button><button data-s="cam" aria-pressed="false">Webcam</button><label data-s="file" aria-pressed="false">Video file<input type="file" id="file" accept="video/*"></label></div></div>
+        <div class="shut"><span id="status">8s · left → right</span><button id="shutter" aria-label="Start or stop a shot"><i></i></button></div>
+      </div>
+      <p id="note">A working slit-scan camera, right here. The sample street loops on its own; press the shutter to start again.</p>
+      <video id="vid" playsinline muted loop hidden></video>
+    </section>
+  </div>
+</header>
+
+<section class="band alt" id="how">
+  <div class="wrap">
+    <h2>How time becomes a direction in the picture</h2>
+    <div class="two">
+      <div>
+        <p>A normal photo captures the whole scene in one split second, so its two directions are both space: left to right, top to bottom.</p>
+        <p>A slit-scan picture swaps one of those for time. The camera looks at a single line of pixels, the slit, and copies it again and again. Each copy goes next to the last one. Read the finished picture from left to right and you are reading a clock: the left edge is the start of the shot, the right edge is the end.</p>
+      </div>
+      <div>
+        <p>That one change explains everything you see. Something standing still gives the same pixels at every moment, so it becomes smooth streaks. Something moving through the slit is drawn for as long as it takes to pass: walk slowly and you stretch, walk fast and you shrink, walk backwards and you come out mirrored.</p>
+        <div class="maths"><b>30s ÷ 2,000 slices ≈ 15ms</b><br><span class="mute">The time inside one column of a 30-second, 2,000-pixel-wide shot. Longer shots give each column more time, so slow things show up and fast things vanish.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="modes">
+  <div class="wrap">
+    <h2>Two ways to shoot</h2>
+    <div class="two">
+      <article class="mode">
+        <h3>Fixed slit: a timeline</h3>
+        <div class="axis">Frames over time, slit stays put</div>
+        <div class="film" id="filmFixed"></div>
+        <div class="arrow">↓ every slice laid side by side</div>
+        <canvas class="res" id="resFixed" width="320" height="240" aria-label="Result of a fixed-slit shot of the sample street"></canvas>
+        <p>The line stays in one place and records whatever passes through it, like a photo-finish camera. The windmill's blades become a ribbon, the car appears each time it drives past and the walker once, in the order they crossed, and the hills turn into flat stripes.</p>
+        <p class="mute">Best for: traffic, rivers, people walking past, a spinning chair.</p>
+      </article>
+      <article class="mode">
+        <h3>Scanner: a sweep through time</h3>
+        <div class="axis">Frames over time, slit sweeps across</div>
+        <div class="film" id="filmScan"></div>
+        <div class="arrow">↓ each slice from a later moment</div>
+        <canvas class="res" id="resScan" width="320" height="240" aria-label="Result of a scanner shot of the sample street"></canvas>
+        <p>The line sweeps across the frame, so each part of the picture is captured at a different moment. Still things look almost normal. Things moving with the sweep get stretched; things moving against it get squeezed and flipped.</p>
+        <p class="mute">Best for: a friend walking slowly across the frame, swaying trees, funhouse portraits.</p>
+      </article>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Setting</th><th>What it changes</th><th>In TimeSmear</th></tr></thead>
+        <tbody>
+          <tr><td>Slit direction</td><td>Vertical slits build the picture left to right; horizontal slits build it top to bottom, so time runs down the image.</td><td>Vertical or horizontal, and reverse to build from the other side.</td></tr>
+          <tr><td>Slice width</td><td>Thin slices are smooth and silky. Wide slices show steps, like a glitchy barcode.</td><td>1 to 16 pixels.</td></tr>
+          <tr><td>Shot length</td><td>How much time fits in the picture. Short shots catch fast things, long ones slow drifts.</td><td>1 second to 60 minutes.</td></tr>
+          <tr><td>Exposure lock</td><td>Stops brightness and colour pumping as the scene changes, which shows up as bands.</td><td>Locks focus, exposure and white balance before the first slice.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="app">
+  <div class="wrap">
+    <div class="head">
+      <h2>The app</h2>
+      <div class="arrows"><button id="prev" aria-label="Previous screenshot">←</button><button id="next" aria-label="Next screenshot">→</button></div>
+    </div>
+    <p class="mute">Built like your phone's own camera: everything for a shot at the bottom, extra controls one tap away.</p>
+    <div class="shots" id="shots" tabindex="0" aria-label="Screenshots">
+      <figure><img src="img/1-fixed-slit-idle.jpg" alt="Camera screen with a red fixed slit over a teddy bear" loading="lazy" width="540" height="1170"><figcaption><b>Drag the slit anywhere</b>Zoom, lens buttons and the shot length sit right on the camera screen.</figcaption></figure>
+      <figure><img src="img/2-scanner-sweep.jpg" alt="Scanner shot in progress with a live preview of the image building" loading="lazy" width="540" height="1170"><figcaption><b>Watch it build</b>A live preview shows the picture forming, with the time left below.</figcaption></figure>
+      <figure><img src="img/3-controls-strip.jpg" alt="The Controls strip open over the preview" loading="lazy" width="540" height="1170"><figcaption><b>Controls when you want them</b>Reverse, slice width, anti-flicker and more in one strip.</figcaption></figure>
+      <figure><img src="img/4-duration-sheet.jpg" alt="The duration sheet with a slider" loading="lazy" width="540" height="1170"><figcaption><b>One second to an hour</b>One slider for the shot length, with the exact size and slice count.</figcaption></figure>
+      <figure><img src="img/5-gallery-grid.jpg" alt="Gallery grid of slit-scan shots" loading="lazy" width="540" height="1170"><figcaption><b>Your own gallery</b>Every shot saved as a full-quality PNG in Pictures/TimeSmear.</figcaption></figure>
+      <figure><img src="img/6-viewer-finished-shot.jpg" alt="A finished shot open in the viewer" loading="lazy" width="540" height="1170"><figcaption><b>Zoom, share, delete</b>Pinch into the detail and share your favourites.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="history">
+  <div class="wrap two">
+    <div>
+      <h2>An old idea in your pocket</h2>
+      <p>Slit-scan is older than digital cameras. Anything that records a picture a line at a time, rather than all at once, turns time into space. Artists, scientists and race officials have each found their own use for it.</p>
+      <p class="mute">Your phone already does a tiny version: its sensor is read out row by row, which is why fast propellers and guitar strings can look bent in ordinary photos.</p>
+    </div>
+    <ol class="time">
+      <li><span class="y">1912</span><p>Jacques Henri Lartigue photographs a racing car with a focal-plane shutter that crosses the film as a moving slit. The wheels lean forward and the spectators lean back: each strip of the picture was taken at a slightly different moment.</p></li>
+      <li><span class="y">Mid-1900s</span><p>Photo-finish cameras at racetracks look at nothing but the finish line, recording it continuously on moving film. The horizontal axis of the print is time, so the first nose across is simply the furthest left.</p></li>
+      <li><span class="y">1968</span><p>Douglas Trumbull builds a slit-scan rig for the Star Gate sequence in <i>2001: A Space Odyssey</i>, moving artwork behind a slit during long exposures to make endless corridors of light.</p></li>
+      <li><span class="y">1970s</span><p>Rollout photography records a turning vase through a slit, unrolling its whole painted surface into one flat picture. Spin slowly on a chair in front of a fixed slit and you can do the same to a face.</p></li>
+      <li><span class="y">2000s</span><p>Video and webcams make it live. Artists build interactive slit-scan mirrors, and Golan Levin's <i>Informal Catalogue of Slit-Scan Video Artworks</i> lists dozens of them.</p></li>
+      <li><span class="y">Today</span><p>TimeSmear does it on your phone's camera, a slice every frame, for up to an hour.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band alt" id="tips">
+  <div class="wrap">
+    <h2>Tips for your first shots</h2>
+    <ul class="tips">
+      <li><b>Keep the phone still</b><span>Prop it up or rest it on something. Any shake is recorded as a wobble down the whole picture. A 3 or 5 second countdown keeps your tap out of the first slices.</span></li>
+      <li><b>Fixed slit + a busy street</b><span>A parade of stretched people and cars. Faster things come out thinner, slower ones wider.</span></li>
+      <li><b>Scanner + a slow walker</b><span>Ask a friend to walk slowly across the frame in the same direction as the sweep for an instant funhouse mirror.</span></li>
+      <li><b>Spin for a portrait</b><span>Turn slowly on a swivel chair in front of a fixed slit and your head unrolls all the way round.</span></li>
+      <li><b>Mind the light</b><span>Bright light gives crisper slices; low light gives dreamier blur. Under flickering indoor lights, try the anti-flicker setting.</span></li>
+      <li><b>Lock exposure for steady colour</b><span>When something bright or dark passes the slit, the camera may adjust. Locking exposure, focus and white balance keeps the background even.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" id="get">
+  <div class="wrap">
+    <h2>Free, private and yours</h2>
+    <div class="promise">
+      <div><b>Free</b><span>Every shooting feature in TimeSmear is free, forever.</span></div>
+      <div><b>No ads, no account</b><span>No analytics and no tracking either.</span></div>
+      <div><b>No internet access</b><span>The app doesn't have permission to use it. Your photos stay on your phone.</span></div>
+      <div><b>Only its own pictures</b><span>TimeSmear never asks to see your photo library.</span></div>
+    </div>
+    <div class="cta">
+      <a class="btn red" href="https://play.google.com/store/apps/details?id=com.bootandbarrel.timesmear">Get it on Google Play</a>
+      <a class="btn" href="https://bootandbarrel.github.io/timesmear-privacy/">Read the privacy policy</a>
+    </div>
+    <p class="mute" style="margin-top:22px">Questions, ideas or a shot you're proud of? Email <a href="mailto:bootandbarrelstudio@gmail.com">bootandbarrelstudio@gmail.com</a>.</p>
+  </div>
+</section>
+
+<footer class="band" style="padding-block:28px">
+  <div class="wrap">
+    <span>© 2026 Boot &amp; Barrel Studio</span>
+    <span>Contact: <a href="mailto:bootandbarrelstudio@gmail.com">bootandbarrelstudio@gmail.com</a></span>
+    <a href="https://bootandbarrel.github.io/timesmear-privacy/">Privacy policy</a>
+    <a href="https://play.google.com/store/apps/details?id=com.bootandbarrel.timesmear">TimeSmear on Google Play</a>
+    <span>Android and Google Play are trademarks of Google LLC.</span>
+  </div>
+</footer>
+
+<script>
+{
+const W=320,H=240,RED='#ff5a4f';
+const $=s=>document.querySelector(s);
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+
+/* ---- the sample street: background drawn once, moving parts every frame ---- */
+const BG=mk(W,H);
+{
+  const g=BG.getContext('2d');
+  const sky=g.createLinearGradient(0,0,0,150);sky.addColorStop(0,'#1c2638');sky.addColorStop(1,'#6a7fa0');
+  g.fillStyle=sky;g.fillRect(0,0,W,150);
+  g.fillStyle='#f4efe1';g.beginPath();g.arc(62,42,13,0,7);g.fill();
+  g.fillStyle='#4a5568';g.beginPath();g.moveTo(0,150);
+  for(let x=0;x<=W;x+=8)g.lineTo(x,128-14*Math.sin(x/38)-6*Math.sin(x/13));
+  g.lineTo(W,150);g.fill();
+  g.fillStyle='#38414f';g.beginPath();g.moveTo(0,150);
+  for(let x=0;x<=W;x+=8)g.lineTo(x,142-8*Math.sin(x/27+2));
+  g.lineTo(W,150);g.fill();
+  g.fillStyle='#2a3240';g.fillRect(0,150,W,30);
+  g.fillStyle='#3a4250';g.fillRect(0,180,W,36);
+  g.fillStyle='#c9d3e0';for(let x=6;x<W;x+=34)g.fillRect(x,197,18,2);
+  g.fillStyle='#59626f';g.fillRect(0,216,W,24);
+  g.fillStyle='#4c5461';for(let x=0;x<W;x+=26)g.fillRect(x,216,1,24);
+}
+function street(g,t){
+  g.drawImage(BG,0,0);
+  // windmill on the hill, blades turning once every 2 seconds
+  g.fillStyle='#8996aa';g.beginPath();g.moveTo(154,150);g.lineTo(166,150);g.lineTo(162,70);g.lineTo(158,70);g.fill();
+  g.save();g.translate(160,70);g.rotate(t*Math.PI);g.fillStyle='#dfe5ee';
+  for(let k=0;k<4;k++){g.rotate(Math.PI/2);g.beginPath();g.moveTo(0,-2);g.lineTo(52,-7);g.lineTo(52,5);g.lineTo(0,2);g.fill()}
+  g.restore();g.fillStyle='#2a3240';g.beginPath();g.arc(160,70,4,0,7);g.fill();
+  // car driving right to left, every 5 seconds
+  const cx=W+60-((t/5)%1)*(W+120);
+  g.fillStyle='#e8ecf2';g.fillRect(cx-26,186,52,14);g.beginPath();g.moveTo(cx-14,186);g.lineTo(cx-8,175);g.lineTo(cx+12,175);g.lineTo(cx+18,186);g.fill();
+  g.fillStyle='#6a7fa0';g.fillRect(cx-6,178,7,7);g.fillRect(cx+3,178,8,7);
+  g.fillStyle='#fff3b0';g.fillRect(cx-27,189,4,4);
+  g.fillStyle='#14181f';g.beginPath();g.arc(cx-15,201,6,0,7);g.arc(cx+15,201,6,0,7);g.fill();
+  // walker crossing left to right, every 12 seconds
+  const wx=((t/12)%1)*(W+40)-20,ph=Math.sin(t*7),fy=234;
+  g.lineCap='round';g.strokeStyle='#2b2f3a';g.lineWidth=5;
+  g.beginPath();g.moveTo(wx,fy-18);g.lineTo(wx+9*ph,fy);g.moveTo(wx,fy-18);g.lineTo(wx-9*ph,fy);g.stroke();
+  g.fillStyle='#f2c14e';g.fillRect(wx-7,fy-40,14,24);
+  g.strokeStyle='#f2c14e';g.lineWidth=4;g.beginPath();g.moveTo(wx,fy-36);g.lineTo(wx-8*ph,fy-22);g.stroke();
+  g.fillStyle='#e0b48a';g.beginPath();g.arc(wx,fy-47,6.5,0,7);g.fill();
+}
+
+/* ---- the filmstrip figures: real captures of the sample street ---- */
+function capture(mode,dur,slit){
+  const S=mk(W,H),s=S.getContext('2d'),O=mk(W,H),o=O.getContext('2d');
+  for(let i=0;i<W;i++){street(s,2+i*dur/W);const x=mode==='fixed'?slit:i;o.drawImage(S,x,0,1,H,i,0,1,H)}
+  return O;
+}
+function film(id,resId,mode){
+  const box=$(id),dur=8,frames=6;
+  box.innerHTML=Array.from({length:frames},(_,k)=>`<figure><canvas width="160" height="120"></canvas><figcaption>${(k*dur/(frames-1)).toFixed(1)}s</figcaption></figure>`).join('');
+  const S=mk(W,H),s=S.getContext('2d');
+  box.querySelectorAll('canvas').forEach((c,k)=>{
+    const t=k*dur/(frames-1),g=c.getContext('2d');street(s,2+t);g.drawImage(S,0,0,160,120);
+    const x=mode==='fixed'?80:Math.min(159,k/(frames-1)*160);
+    g.fillStyle=RED;g.fillRect(x-1,0,2,120);
+  });
+  $(resId).getContext('2d').drawImage(capture(mode,dur,160),0,0);
+}
+film('#filmFixed','#resFixed','fixed');
+film('#filmScan','#resScan','scan');
+
+/* ---- the live camera ---- */
+const V=$('#view'),vx=V.getContext('2d'),O=$('#out'),ox=O.getContext('2d');
+const S=mk(W,H),sx=S.getContext('2d'),B=mk(W,H),bx=B.getContext('2d');
+const vid=$('#vid'),note=$('#note'),status=$('#status'),shutter=$('#shutter');
+const st={mode:'fixed',dir:'v',dur:8,slice:2,slit:.5,src:'sample',i:0,t0:0,running:false,held:false,doneAt:0};
+let stream=null;
+const len=()=>st.dir==='v'?W:H;
+const count=()=>Math.floor(len()/st.slice);
+
+function start(){
+  bx.fillStyle='#000';bx.fillRect(0,0,W,H);
+  st.i=0;st.t0=performance.now();st.running=true;st.held=false;shutter.classList.add('on');
+}
+function stop(held){st.running=false;st.held=held;st.doneAt=performance.now();shutter.classList.remove('on')}
+function slitPos(){return st.mode==='fixed'?Math.round(st.slit*len()-st.slice/2):st.i*st.slice}
+function take(i){
+  const n=st.slice,src=Math.max(0,Math.min(len()-n,st.mode==='fixed'?Math.round(st.slit*len()-n/2):i*n)),dst=i*n;
+  if(st.dir==='v')bx.drawImage(S,src,0,n,H,dst,0,n,H);else bx.drawImage(S,0,src,W,n,0,dst,W,n);
+}
+function drawSource(now){
+  if(st.src==='sample'){street(sx,2+(now-st.t0)/1000);return}
+  if(vid.readyState<2){sx.fillStyle='#000';sx.fillRect(0,0,W,H);return}
+  const k=Math.max(W/vid.videoWidth,H/vid.videoHeight),w=vid.videoWidth*k,h=vid.videoHeight*k;
+  sx.save();if(st.src==='cam'){sx.translate(W,0);sx.scale(-1,1)}
+  sx.drawImage(vid,(W-w)/2,(H-h)/2,w,h);sx.restore();
+}
+function tick(now){
+  drawSource(now);
+  if(st.running){
+    const n=count(),due=Math.min(n,Math.floor((now-st.t0)/1000/(st.dur/n))+1);
+    while(st.i<due){take(st.i);st.i++}
+    if(st.i>=n)stop(false);
+  }else if(!st.held&&now-st.doneAt>3000)start();
+  vx.drawImage(S,0,0);
+  const p=Math.max(0,Math.min(len()-st.slice,slitPos())),lw=Math.max(2,st.slice);
+  vx.fillStyle=RED;
+  if(st.dir==='v')vx.fillRect(st.running||st.mode==='fixed'?p:0,0,lw,H);else vx.fillRect(0,st.running||st.mode==='fixed'?p:0,W,lw);
+  ox.drawImage(B,0,0);
+  if(st.running){
+    const q=st.i*st.slice;ox.fillStyle='rgba(255,90,79,.9)';
+    if(st.dir==='v')ox.fillRect(q,0,2,H);else ox.fillRect(0,q,W,2);
+    status.textContent=Math.max(0,Math.ceil(st.dur-(now-st.t0)/1000))+'s left';
+  }else status.textContent=st.dur+'s · '+(st.dir==='v'?'left → right':'top → bottom');
+  requestAnimationFrame(tick);
+}
+
+document.querySelectorAll('.seg[data-k]').forEach(seg=>seg.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const k=seg.dataset.k;st[k]=k==='dur'||k==='slice'?+b.dataset.v:b.dataset.v;
+  seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  V.classList.toggle('h',st.dir==='h');start();
+}));
+shutter.addEventListener('click',()=>st.running?stop(true):start());
+
+function setSrc(s){
+  st.src=s;document.querySelectorAll('#src [data-s]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s===s));
+  if(s!=='cam'&&stream){stream.getTracks().forEach(t=>t.stop());stream=null;vid.srcObject=null}
+  start();
+}
+document.querySelector('#src [data-s=sample]').addEventListener('click',()=>{vid.pause();setSrc('sample');note.textContent='The sample street loops on its own; press the shutter to start again.'});
+document.querySelector('#src [data-s=cam]').addEventListener('click',async()=>{
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480},audio:false});
+    vid.removeAttribute('src');vid.srcObject=stream;await vid.play();setSrc('cam');
+    note.textContent='Wave a hand through the slit, or move your head slowly while a shot runs. Nothing leaves your browser.';
+  }catch(err){note.textContent='The webcam isn’t available here. Your browser may have blocked it; try a video file instead.'}
+});
+$('#file').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  vid.srcObject=null;vid.src=URL.createObjectURL(f);vid.play().catch(()=>{});setSrc('file');
+  note.textContent='Playing your video through the slit. It stays on your device.';
+});
+
+function drag(e){
+  if(st.mode!=='fixed'||!(e.buttons&1))return;
+  const r=V.getBoundingClientRect();
+  st.slit=Math.max(0,Math.min(1,st.dir==='v'?(e.clientX-r.left)/r.width:(e.clientY-r.top)/r.height));
+}
+V.addEventListener('pointerdown',e=>{V.setPointerCapture(e.pointerId);drag(e)});
+V.addEventListener('pointermove',drag);
+
+/* screenshots: buttons and arrow keys scroll one phone at a time */
+const shots=$('#shots');
+const step=d=>{const f=shots.querySelector('figure');shots.scrollBy({left:d*(f.offsetWidth+18),behavior:'smooth'})};
+$('#prev').addEventListener('click',()=>step(-1));$('#next').addEventListener('click',()=>step(1));
+shots.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}if(e.key==='ArrowRight'){e.preventDefault();step(1)}});
+
+start();requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
