@@ -60,6 +60,7 @@ nav .btn{min-height:40px;padding:0 16px;font-size:14px}
 .pane canvas{width:100%;aspect-ratio:4/3;border-radius:12px;background:#000;display:block;touch-action:none}
 #view{cursor:ew-resize}
 #view.h{cursor:ns-resize}
+#view.scan{cursor:default}
 .tag{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.62);color:#fff;font-size:13px;padding:3px 10px;border-radius:999px}
 .ctrls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:end;margin-top:16px}
 .ctl{display:grid;gap:6px}
@@ -158,7 +159,7 @@ footer a{color:var(--mute)}
 
     <section class="camera" aria-label="Try slit-scan in your browser">
       <div class="panes">
-        <div class="pane"><canvas id="view" width="320" height="240" aria-label="Live view with the red slit. Drag to move a fixed slit."></canvas><span class="tag">Live view · drag the slit</span></div>
+        <div class="pane"><canvas id="view" width="320" height="240" aria-label="Live view with the red slit. Drag to move a fixed slit."></canvas><span class="tag" id="viewTag">Live view · drag the slit</span></div>
         <div class="pane"><canvas id="out" width="320" height="240" aria-label="The image being built from slices"></canvas><span class="tag">Your TimeSmear</span></div>
       </div>
       <div class="ctrls">
@@ -422,7 +423,8 @@ document.querySelectorAll('.seg[data-k]').forEach(seg=>seg.addEventListener('cli
   const b=e.target.closest('button');if(!b)return;
   const k=seg.dataset.k;st[k]=k==='dur'||k==='slice'?+b.dataset.v:b.dataset.v;
   seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
-  V.classList.toggle('h',st.dir==='h');start();
+  V.classList.toggle('h',st.dir==='h');V.classList.toggle('scan',st.mode==='scan');
+  $('#viewTag').textContent=st.mode==='fixed'?'Live view · drag the slit':'Live view · the slit sweeps across';start();
 }));
 shutter.addEventListener('click',()=>st.running?stop(true):start());
 
