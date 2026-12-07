@@ -121,7 +121,7 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
 footer a{color:var(--mute)}
 @media(max-width:860px){.top,.two{grid-template-columns:minmax(0,1fr)}.links{display:none}nav .wrap{flex-wrap:nowrap;justify-content:space-between}nav .btn{white-space:nowrap}}
-@media(max-width:600px){.panes{grid-template-columns:minmax(0,1fr)}.shut{margin-left:0;width:100%;justify-content:space-between}.film{grid-template-columns:repeat(3,minmax(0,1fr))}.time li{grid-template-columns:minmax(0,1fr);gap:4px}td:first-child{white-space:normal}th,td{padding-right:8px}table{font-size:14px}}
+@media(max-width:600px){.panes{grid-template-columns:minmax(0,1fr);gap:10px}.ctrls{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:14px}.ctl{gap:5px}.seg{flex-wrap:nowrap}.seg button,.seg label{flex:1 1 0;justify-content:center;padding:0 6px;min-height:40px}.shut{order:-1;margin:0;width:100%;justify-content:space-between}#shutter{width:54px;height:54px}#shutter i{width:40px;height:40px}#shutter.on i{width:20px;height:20px}.camera{padding:12px;border-radius:16px}#note{margin-top:12px}nav .wrap{gap:12px}nav .btn .long{display:none}.brand{font-size:18px}.brand img{width:30px;height:30px}.film{grid-template-columns:repeat(3,minmax(0,1fr))}.time li{grid-template-columns:minmax(0,1fr);gap:4px}td:first-child{white-space:normal}th,td{padding-right:8px}table{font-size:14px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#shutter i{transition:none}}
 </style>
 </head>
@@ -137,7 +137,7 @@ footer a{color:var(--mute)}
       <a href="#tips">Tips</a>
       <a href="#get">Privacy</a>
     </div>
-    <a class="btn red" href="https://play.google.com/store/apps/details?id=com.bootandbarrel.timesmear">Get it on Google Play</a>
+    <a class="btn red" href="https://play.google.com/store/apps/details?id=com.bootandbarrel.timesmear"><span class="long">Get it on&nbsp;</span>Google Play</a>
   </div>
 </nav>
 
